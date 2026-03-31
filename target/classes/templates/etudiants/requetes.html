@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Requêtes JPQL — JPA Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&amp;family=IBM+Plex+Sans:wght@300;400;500;600&amp;display=swap" rel="stylesheet"/>
+<link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+<nav class="navbar">
+    <a th:href="@{/}" class="brand"><span class="brand-icon">&#9672;</span><span>JPA <strong>Demo</strong></span></a>
+    <div class="nav-links">
+        <a th:href="@{/etudiants}">Étudiants</a>
+        <a th:href="@{/cours}">Cours</a>
+        <a th:href="@{/etudiants/requetes}">Requêtes JPQL</a>
+        <a th:href="@{/h2-console}" target="_blank" class="btn-outline">Console H2 &#8599;</a>
+    </div>
+</nav>
+<main class="main-content">
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Requêtes JPQL</h1>
+        <p class="page-subtitle">Démonstration des requêtes JPA en action</p>
+    </div>
+</div>
+<div class="jpql-intro">
+    <p><strong>JPQL</strong> travaille sur les <strong>classes Java</strong>, pas sur les tables SQL. Hibernate traduit ensuite en SQL réel.</p>
+    <div class="jpql-comparison">
+        <div><div class="lang-label">SQL classique</div><code>SELECT * FROM etudiants WHERE age &gt; 17</code></div>
+        <div class="arrow">&#8594;</div>
+        <div><div class="lang-label">JPQL équivalent</div><code>SELECT e FROM Etudiant e WHERE e.age &gt; 17</code></div>
+    </div>
+</div>
+<div class="query-cards">
+    <div th:class="${type == 'majeurs'} ? 'query-card active' : 'query-card'">
+        <div class="query-number">01</div>
+        <div class="query-title">Étudiants de plus de 17 ans</div>
+        <code class="query-jpql">SELECT e FROM Etudiant e WHERE e.age &gt; 17 ORDER BY e.nom</code>
+        <div class="query-method"><span class="method-label">Méthode générée :</span><code>findByAgeGreaterThan(17)</code></div>
+        <form th:action="@{/etudiants/requetes}" method="get">
+            <input type="hidden" name="type" value="majeurs"/>
+            <button type="submit" class="btn-primary btn-sm">Exécuter &#9658;</button>
+        </form>
+    </div>
+    <div th:class="${type == 'parCours'} ? 'query-card active' : 'query-card'">
+        <div class="query-number">02</div>
+        <div class="query-title">Étudiants inscrits à un cours</div>
+        <code class="query-jpql">SELECT e FROM Etudiant e JOIN e.cours c WHERE c.id = :coursId</code>
+        <div class="query-method"><span class="method-label">Requête @Query avec JOIN</span></div>
+        <form th:action="@{/etudiants/requetes}" method="get" class="inline-form">
+            <input type="hidden" name="type" value="parCours"/>
+            <select name="coursId" class="select-sm">
+                <option value="">-- Cours --</option>
+                <option th:each="c : ${tousCours}" th:value="${c.id}" th:text="${c.intitule}" th:selected="${coursSelectionne != null and coursSelectionne == c.id}"></option>
+            </select>
+            <button type="submit" class="btn-primary btn-sm">Exécuter &#9658;</button>
+        </form>
+    </div>
+    <div th:class="${type == 'stats'} ? 'query-card active' : 'query-card'">
+        <div class="query-number">03</div>
+        <div class="query-title">Statistiques par filière</div>
+        <code class="query-jpql">SELECT e.filiere, COUNT(e) FROM Etudiant e GROUP BY e.filiere</code>
+        <div class="query-method"><span class="method-label">Requête d'agrégation GROUP BY</span></div>
+        <form th:action="@{/etudiants/requetes}" method="get">
+            <input type="hidden" name="type" value="stats"/>
+            <button type="submit" class="btn-primary btn-sm">Exécuter &#9658;</button>
+        </form>
+    </div>
+</div>
+<div class="results-zone" th:if="${resultats != null or statsFiliere != null}">
+    <div class="results-header">
+        <h2 th:text="${titreResultat}">Résultats</h2>
+        <span class="count-badge" th:if="${resultats != null}" th:text="${resultats.size()} + ' résultat(s)'"></span>
+    </div>
+    <div th:if="${resultats != null and !resultats.isEmpty()}" class="table-wrapper" style="border:none;border-radius:0;margin:0">
+        <table class="data-table">
+            <thead><tr><th>ID</th><th>Nom</th><th>Prénom</th><th>Filière</th><th>Âge</th><th>Cours</th></tr></thead>
+            <tbody>
+                <tr th:each="e : ${resultats}">
+                    <td><span class="id-badge" th:text="'#' + ${e.id}"></span></td>
+                    <td th:text="${e.nom}"></td>
+                    <td th:text="${e.prenom}"></td>
+                    <td><span class="tag" th:text="${e.filiere}"></span></td>
+                    <td th:text="${e.age}"></td>
+                    <td th:text="${e.cours.size()}"></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <div th:if="${statsFiliere != null}" style="padding:16px">
+        <table class="data-table">
+            <thead><tr><th>Filière</th><th>Nombre d'étudiants</th></tr></thead>
+            <tbody>
+                <tr th:each="entry : ${statsFiliere}">
+                    <td><span class="tag" th:text="${entry.key}"></span></td>
+                    <td>
+                        <div class="bar-container">
+                            <div class="bar" th:style="'width: ' + (${entry.value} * 40) + 'px'"></div>
+                            <span th:text="${entry.value}"></span>
+                        </div>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <div th:if="${resultats != null and resultats.isEmpty()}" class="empty-state"><div class="empty-icon">&#9678;</div><p>Aucun résultat.</p></div>
+</div>
+</main>
+<footer class="footer">
+    <span>JPA Demo — Exposé POO Applications</span>
+    <span class="footer-tech">Spring Boot · Hibernate · Thymeleaf · H2</span>
+</footer>
+<script th:src="@{{/js/app.js}}"></script>
+</body>
+</html>

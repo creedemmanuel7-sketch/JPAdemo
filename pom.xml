@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+         https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- Héritage de Spring Boot : configure automatiquement les versions compatibles de toutes nos dépendances -->
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.2.0</version>
+    </parent>
+
+    <groupId>com.groupe</groupId>
+    <artifactId>jpademo</artifactId>
+    <version>1.0.0</version>
+    <name>JPA Demo — Persistance Objet</name>
+    <description>Application de démonstration JPA — Exposé POO Applications</description>
+
+    <properties>
+        <!-- On force l'utilisation de Java 17 qui est une version LTS (Long Term Support) -->
+        <java.version>17</java.version>
+    </properties>
+
+    <dependencies>
+        <!-- ========================================== -->
+        <!--  DÉPENDANCES WEB & IHM (Interface Homme Machine) -->
+        <!-- ========================================== -->
+        
+        <!-- Permet de créer une application Web (inclut le serveur Tomcat, les Controllers HTTP) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        
+        <!-- Moteur de template Thymeleaf : Permet de générer les pages HTML dynamiquement avec les données de la base -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-thymeleaf</artifactId>
+        </dependency>
+
+        <!-- ========================================== -->
+        <!--  DÉPENDANCES PERSISTANCE (LE CŒUR DE L'EXPOSÉ) -->
+        <!-- ========================================== -->
+
+        <!-- Spring Data JPA : Inclut l'API JPA, l'implémentation Hibernate, et simplifie les Repository -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jpa</artifactId>
+        </dependency>
+
+        <!-- H2 Database : Base de données légère qui tourne en mémoire RAM. Parfaite pour la démonstration car aucune installation n'est requise -->
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <scope>runtime</scope> <!-- runtime : la base n'est chargée qu'à l'exécution de l'application -->
+        </dependency>
+
+        <!-- Validation des formulaires (ex: @NotBlank, @Email pour sécuriser les données avant de les envoyer à JPA) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- Plugin maven de Spring Boot : permet de packager l'application en un seul fichier .jar exécutable -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>

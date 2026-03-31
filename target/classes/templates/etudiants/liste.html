@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<!-- xmlns:th permet à notre IDE de comprendre les attributs th: -->
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Étudiants — JPA Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&amp;family=IBM+Plex+Sans:wght@300;400;500;600&amp;display=swap" rel="stylesheet"/>
+<!-- th:href permet de générer des chemins absolus (qui marchent toujours) vers les fichiers statiques -->
+<link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+<nav class="navbar">
+    <a th:href="@{/}" class="brand"><span class="brand-icon">&#9672;</span><span>JPA <strong>Demo</strong></span></a>
+    <div class="nav-links">
+        <a th:href="@{/etudiants}">Étudiants</a>
+        <a th:href="@{/cours}">Cours</a>
+        <a th:href="@{/etudiants/requetes}">Requêtes JPQL</a>
+        <a th:href="@{/h2-console}" target="_blank" class="btn-outline">Console H2 &#8599;</a>
+    </div>
+</nav>
+
+<main class="main-content">
+
+<!-- th:if = Affiche cette balise HTML UNIQUEMENT si la variable 'succes' existe dans le modèle -->
+<!-- th:text = Remplace le texte à l'intérieur de la div par la valeur de 'succes' -->
+<div th:if="${succes}" class="alert alert-success" th:text="${succes}"></div>
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Étudiants</h1>
+        <p class="page-subtitle" th:text="${totalEtudiants} + ' étudiant(s) enregistré(s)'"></p>
+    </div>
+    <a th:href="@{/etudiants/nouveau}" class="btn-primary">+ Nouvel étudiant</a>
+</div>
+
+<div class="stats-row" th:if="${stats != null and !stats.isEmpty()}">
+    <!-- th:each = Boucle FOREACH. Crée une 'stat-card' pour chaque élément dans le dictionnaire 'stats' -->
+    <div class="stat-card" th:each="entry : ${stats}">
+        <div class="stat-number" th:text="${entry.value}"></div>
+        <div class="stat-label" th:text="${entry.key}"></div>
+    </div>
+</div>
+
+<div class="toolbar">
+    <form th:action="@{/etudiants}" method="get" class="search-form">
+        <!-- th:value = Pré-remplit l'input pour que l'utilisateur n'ait pas à retaper sa recherche -->
+        <input type="text" name="recherche" placeholder="Rechercher par nom..." th:value="${recherche}" class="search-input"/>
+        <button type="submit" class="btn-search">Rechercher</button>
+        <a th:href="@{/etudiants}" class="btn-ghost" th:if="${recherche != null or filiereActive != null}">&#10005; Effacer</a>
+    </form>
+    <div class="filiere-filters">
+        <!-- th:class = Permet d'ajouter une classe CSS de façon conditionnelle (ici, changer la couleur si le filtre est actif) -->
+        <a th:href="@{/etudiants(filiere='IA Big Data')}" th:class="${filiereActive == 'IA Big Data'} ? 'filter-tag active' : 'filter-tag'">IA Big Data</a>
+        <a th:href="@{/etudiants(filiere='Développement Applications')}" th:class="${filiereActive == 'Développement Applications'} ? 'filter-tag active' : 'filter-tag'">Développement Applications</a>
+    </div>
+</div>
+
+<div class="empty-state" th:if="${etudiants == null or etudiants.isEmpty()}">
+    <div class="empty-icon">&#9678;</div>
+    <p>Aucun étudiant trouvé.</p>
+    <a th:href="@{/etudiants/nouveau}" class="btn-primary" style="margin-top:12px">Créer le premier étudiant</a>
+</div>
+
+<div class="table-wrapper" th:if="${etudiants != null and !etudiants.isEmpty()}">
+    <table class="data-table">
+        <thead><tr><th>ID</th><th>Nom</th><th>Prénom</th><th>Email</th><th>Âge</th><th>Filière</th><th>Cours</th><th>Actions</th></tr></thead>
+        <tbody>
+            <!-- LA BOUCLE PRINCIPALE : Affiche une ligne (tr) par étudiant -->
+            <tr th:each="e : ${etudiants}" class="table-row">
+                <td><span class="id-badge" th:text="'#' + ${e.id}"></span></td>
+                <td class="font-mono" th:text="${e.nom}"></td>
+                <td th:text="${e.prenom}"></td>
+                <td class="text-muted" th:text="${e.email}"></td>
+                <td th:text="${e.age}"></td>
+                <td><span th:class="${e.filiere == 'IA Big Data'} ? 'tag tag-blue' : 'tag tag-green'" th:text="${e.filiere}"></span></td>
+                
+                <!-- Accéder à e.cours.size() ici demande secrètement à Hibernate de charger la liste des cours 
+                     (puisqu'elle est en mode FetchType.LAZY dans l'entité !) -->
+                <td><span class="count-badge" th:text="${e.cours.size()} + ' cours'"></span></td>
+                
+                <td class="actions">
+                    <!-- th:href avec des paramètres d'URL dynamiques -->
+                    <a th:href="@{/etudiants/{id}(id=${e.id})}" class="btn-sm btn-info">Voir</a>
+                    <a th:href="@{/etudiants/{id}/modifier(id=${e.id})}" class="btn-sm btn-warn">Modifier</a>
+                    
+                    <form th:action="@{/etudiants/{id}/supprimer(id=${e.id})}" method="post" style="display:inline" onsubmit="return confirm('Supprimer cet étudiant ?')">
+                        <button type="submit" class="btn-sm btn-danger">Supprimer</button>
+                    </form>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+<div class="jpa-info-box">
+    <div class="jpa-info-title">&#9672; Ce que JPA fait ici</div>
+    <p>Cette page exécute <code>etudiantRepo.findAll()</code>. Hibernate génère : <code class="sql">SELECT e.* FROM etudiants e</code>. La relation <code>@ManyToMany</code> est chargée en <strong>LAZY</strong> : les cours ne sont chargés que quand on y accède.</p>
+</div>
+
+</main>
+<footer class="footer">
+    <span>JPA Demo — Exposé POO Applications</span>
+    <span class="footer-tech">Spring Boot · Hibernate · Thymeleaf · H2</span>
+</footer>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Cours — JPA Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&amp;family=IBM+Plex+Sans:wght@300;400;500;600&amp;display=swap" rel="stylesheet"/>
+<link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+<nav class="navbar">
+    <a th:href="@{/}" class="brand"><span class="brand-icon">&#9672;</span><span>JPA <strong>Demo</strong></span></a>
+    <div class="nav-links">
+        <a th:href="@{/etudiants}">Étudiants</a>
+        <a th:href="@{/cours}">Cours</a>
+        <a th:href="@{/etudiants/requetes}">Requêtes JPQL</a>
+        <a th:href="@{/h2-console}" target="_blank" class="btn-outline">Console H2 &#8599;</a>
+    </div>
+</nav>
+<main class="main-content">
+<div th:if="${succes}" class="alert alert-success" th:text="${succes}"></div>
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Cours</h1>
+        <p class="page-subtitle" th:text="${cours.size()} + ' cours disponibles'"></p>
+    </div>
+    <a th:href="@{/cours/nouveau}" class="btn-primary">+ Nouveau cours</a>
+</div>
+<div class="empty-state" th:if="${cours.isEmpty()}">
+    <div class="empty-icon">&#9678;</div>
+    <p>Aucun cours enregistré.</p>
+    <a th:href="@{/cours/nouveau}" class="btn-primary" style="margin-top:12px">Créer le premier cours</a>
+</div>
+<div class="cours-grid" th:if="${!cours.isEmpty()}">
+    <div class="cours-card" th:each="c : ${cours}">
+        <div class="cours-card-header"><span class="cours-credits-badge" th:text="${c.credits} + ' cr.'"></span></div>
+        <div class="cours-card-title" th:text="${c.intitule}"></div>
+        <div class="cours-card-footer">
+            <span class="text-muted text-sm" th:text="${c.etudiants.size()} + ' étudiant(s) inscrit(s)'"></span>
+            <div class="cours-card-actions">
+                <a th:href="@{/cours/{id}/modifier(id=${c.id})}" class="btn-sm btn-warn">Modifier</a>
+                <form th:action="@{/cours/{id}/supprimer(id=${c.id})}" method="post" style="display:inline" onsubmit="return confirm('Supprimer ce cours ?')">
+                    <button type="submit" class="btn-sm btn-danger">Supprimer</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="jpa-info-box">
+    <div class="jpa-info-title">&#9672; Ce que JPA fait ici</div>
+    <p>Les cours sont liés aux étudiants via la table <code>inscriptions</code> créée par <code>@JoinTable</code>. Côté <code>Cours</code>, la liste <code>etudiants</code> porte <code>mappedBy="cours"</code> — c'est le côté <strong>inverse</strong> qui ne gère pas la table de jointure.</p>
+</div>
+</main>
+<footer class="footer">
+    <span>JPA Demo — Exposé POO Applications</span>
+    <span class="footer-tech">Spring Boot · Hibernate · Thymeleaf · H2</span>
+</footer>
+<script th:src="@{{/js/app.js}}"></script>
+</body>
+</html>

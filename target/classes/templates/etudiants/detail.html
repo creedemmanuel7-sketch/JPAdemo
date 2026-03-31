@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<!-- xmlns:th permet au fichier d'utiliser les attributs "magiques" de Thymeleaf -->
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Détail étudiant — JPA Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&amp;family=IBM+Plex+Sans:wght@300;400;500;600&amp;display=swap" rel="stylesheet"/>
+<link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+<nav class="navbar">
+    <a th:href="@{/}" class="brand"><span class="brand-icon">&#9672;</span><span>JPA <strong>Demo</strong></span></a>
+    <div class="nav-links">
+        <a th:href="@{/etudiants}">Étudiants</a>
+        <a th:href="@{/cours}">Cours</a>
+        <a th:href="@{/etudiants/requetes}">Requêtes JPQL</a>
+        <a th:href="@{/h2-console}" target="_blank" class="btn-outline">Console H2 &#8599;</a>
+    </div>
+</nav>
+<main class="main-content">
+
+<!-- Affiche un encart vert si une action (comme une inscription) a réussi -->
+<div th:if="${succes}" class="alert alert-success" th:text="${succes}"></div>
+
+<div class="page-header">
+    <div>
+        <a th:href="@{/etudiants}" class="back-link">&#8592; Retour à la liste</a>
+        <!-- Concaténation classique Thymeleaf : variable1 + ' ' + variable2 -->
+        <h1 class="page-title" th:text="${etudiant.prenom} + ' ' + ${etudiant.nom}"></h1>
+        <span th:class="${etudiant.filiere == 'IA Big Data'} ? 'tag tag-blue' : 'tag tag-green'" th:text="${etudiant.filiere}"></span>
+    </div>
+    <div class="header-actions">
+        <!-- Bouton pour rediriger vers le formulaire de modification de CE PRECIS étudiant -->
+        <a th:href="@{/etudiants/{id}/modifier(id=${etudiant.id})}" class="btn-warn">Modifier</a>
+        <form th:action="@{/etudiants/{id}/supprimer(id=${etudiant.id})}" method="post" onsubmit="return confirm('Supprimer cet étudiant ?')">
+            <button type="submit" class="btn-danger">Supprimer</button>
+        </form>
+    </div>
+</div>
+
+<div class="detail-grid">
+
+    <!-- CARTE : Informations de l'étudiant -->
+    <div class="card">
+        <div class="card-header">Informations personnelles</div>
+        <div class="info-list">
+            <div class="info-row"><span class="info-label">ID JPA</span><span class="info-value font-mono" th:text="'#' + ${etudiant.id}"></span></div>
+            <div class="info-row"><span class="info-label">Nom</span><span class="info-value" th:text="${etudiant.nom}"></span></div>
+            <div class="info-row"><span class="info-label">Prénom</span><span class="info-value" th:text="${etudiant.prenom}"></span></div>
+            <div class="info-row"><span class="info-label">Email</span><span class="info-value" th:text="${etudiant.email}"></span></div>
+            <div class="info-row"><span class="info-label">Âge</span><span class="info-value" th:text="${etudiant.age} + ' ans'"></span></div>
+            <div class="info-row"><span class="info-label">Filière</span><span class="info-value" th:text="${etudiant.filiere}"></span></div>
+        </div>
+    </div>
+
+    <!-- CARTE : Liste des cours où l'étudiant est DÉJÀ inscrit -->
+    <div class="card">
+        <div class="card-header">Cours inscrits <span class="count-badge" th:text="${etudiant.cours.size()}"></span></div>
+        <!-- Si l'étudiant n'a aucun cours -->
+        <div th:if="${etudiant.cours.isEmpty()}" class="empty-state-small">Aucun cours pour l'instant.</div>
+        
+        <!-- Sinon, on les liste un par un -->
+        <ul class="cours-list" th:if="${!etudiant.cours.isEmpty()}">
+            <li th:each="c : ${etudiant.cours}" class="cours-item">
+                <div class="cours-item-info">
+                    <span class="cours-nom" th:text="${c.intitule}"></span>
+                    <span class="cours-credits" th:text="${c.credits} + ' crédits'"></span>
+                </div>
+                <!-- Bouton pour se désinscrire : ça appelle le contrôleur en lui passant (id étudiant, id cours) -->
+                <form th:action="@{/etudiants/{eid}/desinscrire/{cid}(eid=${etudiant.id},cid=${c.id})}" method="post">
+                    <button type="submit" class="btn-sm btn-danger" onclick="return confirm('Se désinscrire ?')">Désinscrire</button>
+                </form>
+            </li>
+        </ul>
+    </div>
+
+    <!-- CARTE : Liste des cours où l'étudiant N'EST PAS ENCORE inscrit -->
+    <div class="card" th:if="${!coursDisponibles.isEmpty()}">
+        <div class="card-header">Inscrire à un cours</div>
+        <ul class="cours-list">
+            <li th:each="c : ${coursDisponibles}" class="cours-item">
+                <div class="cours-item-info">
+                    <span class="cours-nom" th:text="${c.intitule}"></span>
+                    <span class="cours-credits" th:text="${c.credits} + ' crédits'"></span>
+                </div>
+                <!-- Bouton pour s'inscrire -->
+                <form th:action="@{/etudiants/{eid}/inscrire/{cid}(eid=${etudiant.id},cid=${c.id})}" method="post">
+                    <button type="submit" class="btn-sm btn-primary">+ Inscrire</button>
+                </form>
+            </li>
+        </ul>
+    </div>
+</div>
+
+<div class="jpa-info-box">
+    <div class="jpa-info-title">&#9672; Ce que JPA fait ici — Relation @ManyToMany</div>
+    <p>Hibernate interroge la table de jointure <code>inscriptions</code> créée par <code>@JoinTable</code> :<br/>
+    <code class="sql">SELECT c.* FROM cours c INNER JOIN inscriptions i ON c.id = i.cours_id WHERE i.etudiant_id = ?</code><br/>
+    Inscrire = <code class="sql">INSERT INTO inscriptions(etudiant_id, cours_id) VALUES (?,?)</code><br/>
+    Désinscrire = <code class="sql">DELETE FROM inscriptions WHERE etudiant_id=? AND cours_id=?</code></p>
+</div>
+
+</main>
+<footer class="footer">
+    <span>JPA Demo — Exposé POO Applications</span>
+    <span class="footer-tech">Spring Boot · Hibernate · Thymeleaf · H2</span>
+</footer>
+<!-- Typo originelle corrigée ici (@{/js/app.js} au lieu de @{{...}}) -->
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>
