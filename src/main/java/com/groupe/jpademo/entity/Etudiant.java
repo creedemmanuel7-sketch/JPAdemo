@@ -1,39 +1,71 @@
 package com.groupe.jpademo.entity;
 
+// IMPORTATIONS (Les outils magiques)
+// -------------------------------------------------------------------------
+// jakarta.persistence.* : Le dictionnaire de la norme JPA. Il contient toutes les étiquettes (@Entity, @Id) 
+// qui permettent de lier nos objets Java aux tables de la base SQL.
 import jakarta.persistence.*;
+
+// jakarta.validation.constraints.* : Outils du "Videur de boîte de nuit" (Spring Validation).
+// Ces étiquettes (ex: @NotBlank, @Min) empêchent la sauvegarde de données absurdes avant même de lancer la moindre commande SQL.
 import jakarta.validation.constraints.*;
+
+// Utilitaires de base de Java pour stocker plusieurs objets (Les Listes).
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Entité JPA principale représentant un Étudiant.
- * C'est le cœur de notre application (le "M" de l'architecture MVC).
- *
- * Cette classe sera automatiquement transformée en table SQL par Hibernate au lancement.
+ * LA CLASSE ENTITÉ : Etudiant
+ * -------------------------------------------------------------------------
+ * Rôle : C'est le boss final de notre projet. Elle représente un étudiant réel.
+ * Dans l'architecture MVC (Modèle-Vue-Contrôleur), cette classe est le "Modèle" central.
+ * 
+ * Fichiers liés :
+ * - EtudiantRepository.java : L'interface vide qui va générer automatiquement les requêtes SQL (SELECT, INSERT) pour cette classe.
+ * - EtudiantService.java : Le fichier qui contient l'algorithme intelligent (inscription d'un Etudiant à un Cours).
  */
+
+// @Entity : (JPA) Le sceau officiel. Il ordonne à Hibernate : "Crée une vraie table SQL pour stocker nos Étudiants !".
 @Entity
+
+// @Table : (JPA) Permet de personnaliser la table. Sans ça, elle s'appellerait bêtement "Etudiant".
+// Ici, on a choisi le pluriel minuscule "etudiants".
 @Table(name = "etudiants")
-// @NamedQuery permet de stocker des requêtes JPQL complexes directement rattachées à l'entité concernée.
-// Avantage : Hibernate vérifie la syntaxe de cette requête dès le démarrage du serveur, ce qui évite les bugs en production.
-// "Etudiant.findByFiliere" va être détecté magiquement par Spring Data dans le Repository !
+
+/**
+ * @NamedQuery : (JPA) L'arme secrète pour les requêtes très précises.
+ * Rôle : Au lieu de taper du texte SQL sale en plein milieu de nos contrôleurs Web, 
+ * on stocke la requête proprement HAUT de l'entité.
+ * "e" représente un alias pour notre objet Etudiant. Cette requête sélectionne les étudiants selon leur filière.
+ * 
+ * Fichier lié : Spring Boot va magiquement détecter "Etudiant.findByFiliere" dans EtudiantRepository !
+ */
 @NamedQuery(
     name  = "Etudiant.findByFiliere",
     query = "SELECT e FROM Etudiant e WHERE e.filiere = :filiere ORDER BY e.nom"
 )
 public class Etudiant {
 
-    /** 
-     * Clé primaire id.
-     * @Id indique que ce champ est la Primary Key fonctionnelle et technique.
-     * GenerationType.IDENTITY demande à H2/MySQL d'utiliser sa fonction AUTO_INCREMENT pour générer les ids (1, 2, 3...).
-     */
+    // ---------------------------------------------------------------------
+    // 1. LA CLÉ PRIMAIRE (Le numéro matricule unique)
+    // ---------------------------------------------------------------------
+    
+    // @Id : (JPA) Dit au SQL que c'est la Primary Key (PK). Impossible d'avoir 2 étudiants avec le même ID.
     @Id
+    
+    // @GeneratedValue : (JPA) On délègue le comptage à la base de données. 
+    // "IDENTITY" demande à MySQL ou H2 d'utiliser leur moteur "AUTO_INCREMENT" interne.
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Validation Spring (Vérifié côté web avant sauvegarde)
+    // ---------------------------------------------------------------------
+    // 2. LES ATTRIBUTS (Les futures colonnes SQL)
+    // ---------------------------------------------------------------------
+
+    // @NotBlank : (Spring Validation) Vérifie en Java que le nom n'est pas rempli d'espaces blancs.
     @NotBlank(message = "Le nom est obligatoire")
-    // Configuration SQL (Vérifié par la SGBD) : nullable=false génère un NOT NULL dans la table
+    
+    // @Column : (JPA) Formate la colonne SQL. "nullable = false" force le NOT NULL en base de données.
     @Column(nullable = false, length = 100)
     private String nom;
 
@@ -41,14 +73,19 @@ public class Etudiant {
     @Column(nullable = false, length = 100)
     private String prenom;
 
-    // @Email vérifie que la chaîne a un format xyz@domaine.com
+    // @Email : (Spring Validation) Le videur va vérifier que le texte ressemble bien à "toto@gmail.com".
+    // @Pattern (REGEXP) : On durcit la règle ! On oblige la présence d'au moins un point après l'arobase. 
     @NotBlank(message = "L'email est obligatoire")
-    @Email(message = "Format email invalide")
-    // unique = true génère une contrainte d'unicité (UNIQUE INDEX) en base sur cette colonne.
-    // Impossible de sauvegarder 2 étudiants avec le même email !
+    @Email(message = "Le format doit être un email valide")
+    @Pattern(regexp = "^[a-zA-Z0-9_+&*-]+(?:\\.[a-zA-Z0-9_+&*-]+)*@(?:[a-zA-Z0-9-]+\\.)+[a-zA-Z]{2,7}$", 
+             message = "L'email doit contenir un point (Ex: nom@domaine.com)")
+    
+    // unique = true : (JPA) Ordonne à la base de données de rejeter n'importe quelle tentative 
+    // de sauvegarder deux étudiants avec la même adresse email (crée un UNIQUE INDEX en SQL).
     @Column(unique = true, nullable = false)
     private String email;
 
+    // @Min et @Max : (Spring Validation) Règle métier : notre université n'accepte que des gens entre 15 et 80 ans.
     @Min(value = 15, message = "Age minimum : 15 ans")
     @Max(value = 80, message = "Age maximum : 80 ans")
     @Column(nullable = false)
@@ -57,42 +94,46 @@ public class Etudiant {
     @NotBlank(message = "La filière est obligatoire")
     private String filiere;
 
+    // ---------------------------------------------------------------------
+    // 3. LA RELATION MAGIQUE (Le défi `@ManyToMany`)
+    // ---------------------------------------------------------------------
+    
     /**
-     * RELATION @ManyToMany : Le cœur technique du projet JPA
-     *------------------------------------------------------------------------------------------------------
-     * - "Un étudiant peut suivre plusieurs cours." -> Etudiant a une List<Cours>
-     * - "Un cours peut avoir plusieurs étudiants." -> Cours a une List<Etudiant> (La relation est bidirectionnelle).
-     *
-     * CascadeType : "L'effet domino".
-     * PERSIST & MERGE signifient que si j'appelle entityManager.save(etudiant), JPA va aussi automatiquement 
-     * sauvegarder (ou mettre à jour) les "cours" contenus dans la liste. 
-     * ATTENTION : On n'utilise pas REMOVE ici, car supprimer un étudiant ne doit pas supprimer le cours pour tout le monde !
-     *
-     * FetchType = LAZY : "Le chargement paresseux".
-     * Quand on charge un Étudiant de la base, JPA ne va pas faire de grosse jointure pour charger ses dizaines de Cours par défaut, 
-     * car on en a rarement besoin (gain de performance). Il n'exécutera une requête SQL pour chercher les cours QUE lorsque 
-     * l'on fera l'appel "etudiant.getCours()". 
-     * À l'inverse, EAGER chargerait tout immédiatement (gourmand en mémoire).
-     *
-     * @JoinTable indique que C'EST L'ÉTUDIANT LE PROPRIÉTAIRE de la relation. On dit à JPA comment nommer 
-     * la 3ème table intermédiaire (la table de jointure) et ses colonnes de "clés étrangères" (Foreign Keys).
+     * @ManyToMany : Le cœur technique de notre exposé.
+     * Rôle : Un étudiant suit plusieurs cours ET un cours accueille plusieurs étudiants.
+     * 
+     * cascade = PERSIST & MERGE (L'effet Domino) :
+     * -> Si on sauvegarde un nouvel Étudiant dans la base via le Repository, 
+     * Hibernate va automatiquement sauvegarder tous les nouveaux Cours qui sont dans sa liste !
+     * 
+     * fetch = FetchType.LAZY (Le mode fainéant) :
+     * -> Pour ne pas saturer la RAM, JPA ne télécharge JAMAIS la liste complète des cours de l'étudiant 
+     * quand on cherche juste son Nom. Il ne téléchargera les cours que si le développeur tape spécifiquement `.getCours()`.
+     * 
+     * @JoinTable : (L'astuce suprême)
+     * Comme le langage SQL ne comprend pas le concept de "Liste Java", on lui ordonne de créer automatiquement 
+     * une 3ème table cachée de jointure nommée "inscriptions". Cette table associera simplement les IDs entre eux !
      */
     @ManyToMany(
         cascade = {CascadeType.PERSIST, CascadeType.MERGE},
         fetch   = FetchType.LAZY
     )
     @JoinTable(
-        name               = "inscriptions",                       // Nom de la table créée dans H2
-        joinColumns        = @JoinColumn(name = "etudiant_id"),    // Clé vers la table etudiants
-        inverseJoinColumns = @JoinColumn(name = "cours_id")        // Clé vers la table cours
+        name               = "inscriptions",                       // Le nom de la table invisible générée par Hibernate.
+        joinColumns        = @JoinColumn(name = "etudiant_id"),    // La colonne qui pointe vers NOTRE classe (Etudiant).
+        inverseJoinColumns = @JoinColumn(name = "cours_id")        // La colonne qui pointe vers la classe externe (Cours).
     )
     private List<Cours> cours = new ArrayList<>();
 
-    // --- Constructeurs ---
+    // ---------------------------------------------------------------------
+    // 4. LES CONSTRUCTEURS
+    // ---------------------------------------------------------------------
     
-    // Le constructeur par défaut (vide) est absoluement OBLIGATOIRE pour Hibernate (création via réflexion)
+    // Constructeur vide (OBLIGATOIRE POUR JPA)
+    // Rôle : Quand la base lit des lignes pour les ramener en objets Java, elle a besoin d'un moule vide. 
     public Etudiant() {}
 
+    // Constructeur normal utilisé par nous dans JpaDemoApplication.java pour injecter des tests dynamiquement !
     public Etudiant(String nom, String prenom, String email, int age, String filiere) {
         this.nom     = nom;
         this.prenom  = prenom;
@@ -101,38 +142,61 @@ public class Etudiant {
         this.filiere = filiere;
     }
 
+    // ---------------------------------------------------------------------
+    // 5. METHODES D'AIDE (Helpers de synchronisation)
+    // ---------------------------------------------------------------------
+    
     /**
-     * Méthodes "Helpers" pour synchroniser la relation bidirectionnelle.
-     *------------------------------------------------------------------------------------------------------
-     * En Java classique, si j'ajoute un cours à cet étudiant (etudiant.getCours().add(c)), l'étudiant "connaît" le cours...
-     * MAIS le cours "ne connaît pas" l'étudiant ! 
-     * Cette méthode garantit que les DEUX listes (celle dans Etudiant et celle dans Cours) sont tenues à jour simultanément en mémoire.
+     * Rôle extrêmement important :
+     * En Java pur, si je donne un cours à l'étudiant (`etudiant.getCours().add(...)`), l'étudiant "connaît" le cours.
+     * MAIS le cours "ne sait pas" que l'étudiant y participe !
+     * Cette méthode sert à lier les DEUX listes (celle d'Etudiant et celle du Cours) simultanément.
+     * 
+     * Fichier lié : Cette méthode est appelée dans le fichier EtudiantService.java (dans la méthode inscrireEtudiantAuCours).
      */
     public void ajouterCours(Cours c) {
         this.cours.add(c);
-        c.getEtudiants().add(this); // synchronisation du côté inverse
+        // Synchronisation absolue : on s'ajoute AUSSI dans la liste des étudiants du cours.
+        c.getEtudiants().add(this); 
     }
 
+    // Identique, mais pour désinscrire un étudiant.
     public void retirerCours(Cours c) {
         this.cours.remove(c);
-        c.getEtudiants().remove(this); // synchronisation du côté inverse
+        c.getEtudiants().remove(this);
     }
 
-    // --- Getters & Setters ---
+    // ---------------------------------------------------------------------
+    // 6. GETTERS ET SETTERS (L'Encapsulation absolue de la POO)
+    // ---------------------------------------------------------------------
+    // Rôle : Les propriétés privées sont inaccessibles de l'extérieur du code pour des raisons de sécurité. 
+    // On doit passer par ces portes pour pouvoir les lire (get) ou les modifier (set).
+    // Sur Thymeleaf (liste.html), quand on tape `th:text="${etudiant.nom}"`, Spring utilise secrètement magiquement `getNom()` !
+    
     public Long getId()               { return id; }
+    
     public String getNom()            { return nom; }
     public void setNom(String n)      { this.nom = n; }
+    
     public String getPrenom()         { return prenom; }
     public void setPrenom(String p)   { this.prenom = p; }
+    
     public String getEmail()          { return email; }
     public void setEmail(String e)    { this.email = e; }
+    
     public int getAge()               { return age; }
     public void setAge(int a)         { this.age = a; }
+    
     public String getFiliere()        { return filiere; }
     public void setFiliere(String f)  { this.filiere = f; }
+    
     public List<Cours> getCours()     { return cours; }
     public void setCours(List<Cours> c) { this.cours = c; }
 
+    // ---------------------------------------------------------------------
+    // 7. TO STRING
+    // ---------------------------------------------------------------------
+    // Rôle : Simplifie notre vie de développeur si nous utilisons classiquement System.out.println(monEtudiant).
     @Override
     public String toString() {
         return "Etudiant{id=" + id + ", nom='" + nom + "', prenom='" + prenom + "', filiere='" + filiere + "'}";

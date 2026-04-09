@@ -1,72 +1,110 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<!-- 
+     LE FICHIER POM.XML : Le "Manager" ou le "Gestionnaire de Magasin" de votre projet.
+     _________________________________________________________________________
+     ROLE : En Java moderne, on ne télécharge plus les outils (bibliothèques) à la main sur Internet.
+     On utilise MAVEN. Le fichier POM (Project Object Model) est la liste de courses officielle.
+     Maven lit ce fichier, va chercher les outils sur ses serveurs, et les branche à votre code Java.
+-->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
          https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <!-- Héritage de Spring Boot : configure automatiquement les versions compatibles de toutes nos dépendances -->
+    <!-- 1. L'HÉRITAGE (Concept POO indispensable) -->
+    <!-- 
+         Le bloc <parent> indique que notre projet "hérite" de Spring Boot. 
+         C'est comme un "Grand Frère" qui s'occupe de tous les réglages compliqués de version 
+         pour que tout reste compatible (Tomcat, Hibernate, etc.).
+    -->
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
         <version>3.2.0</version>
     </parent>
 
+    <!-- 2. L'IDENTITÉ ADMINISTRATIVE DU PROJET -->
     <groupId>com.groupe</groupId>
     <artifactId>jpademo</artifactId>
     <version>1.0.0</version>
     <name>JPA Demo — Persistance Objet</name>
-    <description>Application de démonstration JPA — Exposé POO Applications</description>
+    <description>Application de démonstration JPA — Projet d'exposé POO Applications</description>
 
+    <!-- 3. CONFIGURATION DE L'ENVIRONNEMENT JAVA -->
     <properties>
-        <!-- On force l'utilisation de Java 17 qui est une version LTS (Long Term Support) -->
+        <!-- 
+             JAVA.VERSION : On ordonne au compilateur d'utiliser Java 17. 
+             C'est le "moteur" sous le capot. Java 17 est stable et moderne pour l'apprentissage.
+        -->
         <java.version>17</java.version>
     </properties>
 
+    <!-- 4. LES DÉPENDANCES (Nos outils de travail) -->
     <dependencies>
-        <!-- ========================================== -->
-        <!--  DÉPENDANCES WEB & IHM (Interface Homme Machine) -->
-        <!-- ========================================== -->
         
-        <!-- Permet de créer une application Web (inclut le serveur Tomcat, les Controllers HTTP) -->
+        <!-- MODULE WEB : Le serveur de restaurant -->
+        <!-- 
+             Ce starter transforme notre simple code Java en un serveur capable d'écouter Internet.
+             Il inclut automatiquement le serveur Tomcat et les outils pour créer des @Controllers.
+        -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
         
-        <!-- Moteur de template Thymeleaf : Permet de générer les pages HTML dynamiquement avec les données de la base -->
+        <!-- MOTEUR THYMELEAF : Le décorateur HTML -->
+        <!-- 
+             C'est le lien entre Java et l'écran de l'utilisateur. 
+             Il permet d'envoyer des objets (ex: un Étudiant) directement dans une page HTML.
+        -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-thymeleaf</artifactId>
         </dependency>
 
-        <!-- ========================================== -->
-        <!--  DÉPENDANCES PERSISTANCE (LE CŒUR DE L'EXPOSÉ) -->
-        <!-- ========================================== -->
-
-        <!-- Spring Data JPA : Inclut l'API JPA, l'implémentation Hibernate, et simplifie les Repository -->
+        <!-- MODULE SPRING DATA JPA : Le cœur de l'exposé (Le traducteur magique) -->
+        <!-- 
+             C'est ici que se trouve HIBERNATE. 
+             Son rôle ? Prendre nos Objets Java et les transformer "instantanément" en SQL 
+             pour qu'ils soient enregistrés dans la mémoire de l'ordinateur. 
+             C'est ce qu'on appelle "L'ORM" (Object-Relational Mapping).
+        -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-jpa</artifactId>
         </dependency>
 
-        <!-- H2 Database : Base de données légère qui tourne en mémoire RAM. Parfaite pour la démonstration car aucune installation n'est requise -->
+        <!-- BASE DE DONNÉES H2 : Le coffre-fort temporaire -->
+        <!-- 
+             C'est une base de données "en mémoire" (RAM). 
+             Avantage pour l'exposé : elle ne nécessite aucune installation sur le PC du prof !
+             Elle se crée quand l'application démarre et s'efface quand on l'éteint.
+        -->
         <dependency>
             <groupId>com.h2database</groupId>
             <artifactId>h2</artifactId>
-            <scope>runtime</scope> <!-- runtime : la base n'est chargée qu'à l'exécution de l'application -->
+            <scope>runtime</scope>
         </dependency>
 
-        <!-- Validation des formulaires (ex: @NotBlank, @Email pour sécuriser les données avant de les envoyer à JPA) -->
+        <!-- VALIDATION : Le filtre de sécurité -->
+        <!-- 
+             Permet d'utiliser les annotations comme @NotBlank ou @Email dans nos classes Java.
+             Cela empêche d'envoyer des données vides ou cassées dans la base de données.
+        -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-validation</artifactId>
         </dependency>
     </dependencies>
 
+    <!-- 5. LA PHASE DE CONSTRUCTION (Packaging) -->
     <build>
         <plugins>
-            <!-- Plugin maven de Spring Boot : permet de packager l'application en un seul fichier .jar exécutable -->
+            <!-- 
+                 Ce plugin permet de transformer tout notre projet (fichiers Java + Photos + HTML) 
+                 en un seul et unique fichier ".jar" que l'on peut transporter sur une clé USB 
+                 et lancer n'importe où avec la commande : java -jar nom_du_projet.jar
+            -->
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
